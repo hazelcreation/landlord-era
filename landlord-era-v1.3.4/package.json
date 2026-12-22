@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"build":"esbuild sdk-entry.js --bundle --minify --outfile=public/sdk.js","start":"node server.cjs","test":"node test.cjs"},"dependencies":{"@discord/embedded-app-sdk":"^2.0.0","esbuild":"^0.25.0"}}
