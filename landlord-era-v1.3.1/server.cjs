@@ -12,10 +12,22 @@ async function api(path,options){
  if(!r.ok)throw Error('Discord 授權失敗，請確認身分與伺服器');return r.json()
 }
 const types={'/pets.js':'text/javascript','/':'text/html','/game.js':'text/javascript','/ui.js':'text/javascript','/yard.png':'image/png','/sdk.js':'text/javascript'};
+const scripts=['pets.js','game.js','ui.js'];
+let html=fs.readFileSync('public/index.html','utf8');
+const versions=new Map();
+for(const name of scripts){
+ const hash=crypto.createHash('sha256').update(fs.readFileSync('public/'+name)).digest('hex').slice(0,16);
+ const path='/'+hash+'-'+name;
+ versions.set(path,'/'+name);
+ html=html.replace('src="'+name+'"','src="'+path+'"');
+}
+html=html.replace('<div id="log"></div>','<div id="log"></div><footer style="text-align:center;font-size:12px">大地主時代 v1.3.1 · 修正版</footer>');
 http.createServer(async(req,res)=>{
  const reply=o=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(o))};
  try{
- const url=req.url.split('?')[0];
+ const path=req.url.split('?')[0],url=versions.get(path)||path;
+ res.setHeader('Cache-Control',versions.has(path)?'public, max-age=31536000, immutable':'no-store');
+ if(url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(html)}
  if(Object.hasOwn(types,url)){res.setHeader('Content-Type',types[url]);return res.end(fs.readFileSync('public'+(url==='/'?'/index.html':url)))}
  if(url==='/config')return reply({client:CLIENT_ID,guild:GUILD_ID});
  if(url!='/api'||req.method!=='POST'||req.headers['content-type']!=='application/json'){res.writeHead(404);return res.end()}
@@ -37,3 +49,4 @@ http.createServer(async(req,res)=>{
  }catch(e){reply({error:e.message})}
 }).listen(PORT,HOST,()=>console.log('http://'+HOST+':'+PORT));
 setInterval(()=>{G.tick(w);save();for(let [k,s]of sessions)if(s.end<Date.now())sessions.delete(k)},2000);
+
